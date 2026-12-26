@@ -1,0 +1,593 @@
+{
+  "name": "PSA Webhook to Sheets",
+  "nodes": [
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://openstat.psa.gov.ph:443/PXWeb/api/v1/en/DB/2M/NFG/0032M4AFN04.px",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"query\": [\n    {\n      \"code\": \"Geolocation\",\n      \"selection\": {\n        \"filter\": \"item\",\n        \"values\": [\n          \"85\",\n          \"86\",\n          \"87\",\n          \"88\",\n          \"89\",\n          \"90\"\n        ]\n      }\n    },\n    {\n      \"code\": \"Commodity\",\n      \"selection\": {\n        \"filter\": \"item\",\n        \"values\": [\n          \"1\"\n        ]\n      }\n    },\n    {\n      \"code\": \"Year\",\n      \"selection\": {\n        \"filter\": \"item\",\n        \"values\": [\n          \"16\"\n        ]\n      }\n    },\n    {\n      \"code\": \"Period\",\n      \"selection\": {\n        \"filter\": \"item\",\n        \"values\": [\n          \"0\",\n          \"1\",\n          \"2\",\n          \"3\",\n          \"4\",\n          \"5\",\n          \"6\",\n          \"7\",\n          \"8\",\n          \"9\",\n          \"10\",\n          \"11\"\n        ]\n      }\n    }\n  ],\n  \"response\": {\n    \"format\": \"json\"\n  }\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        224,
+        0
+      ],
+      "id": "ac1782f4-3cbb-4870-a75e-e24c98165673",
+      "name": "HTTP Request",
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "data",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        672,
+        0
+      ],
+      "id": "732fb619-1b35-4298-9afb-762dd71a3bfc",
+      "name": "Split Out"
+    },
+    {
+      "parameters": {
+        "includeOtherFields": true,
+        "include": "except",
+        "excludeFields": "comments",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        448,
+        0
+      ],
+      "id": "def228f2-bad5-4c56-8c6a-638d0c1d009f",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const keys = $input.item.json.key;\nconst val = $input.item.json.values[0];\n\nconst row = {};\n\n// Creates a column for each position in the key array (key_1, key_2, etc.)\nkeys.forEach((k, index) => {\n  row[`key_${index + 1}`] = k; // Replace `key_${index + 1}` with actual column names if you have them\n});\n\nrow.value = val;\n\nreturn { json: row };"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        896,
+        0
+      ],
+      "id": "29ce71fb-e2f1-4031-9aa9-cfb585ffc7ff",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "includeOtherFields": true,
+        "include": "except",
+        "excludeFields": "key_2, key_3",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1120,
+        0
+      ],
+      "id": "d98ddfde-a6d4-40f2-9ee3-87c03cb49e57",
+      "name": "Edit Fields1"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "54a643d5-220e-46fb-bbae-3aeb35c3024a",
+              "name": "Geolocation",
+              "value": "={{ {\"85\": \"Davao de Oro\", \"86\": \"Davao del Norte\", \"87\": \"Davao del Sur\", \"88\": \"City of Davao\", \"89\": \"Davao Occidental\", \"90\":\"Davao Oriental\"}[$json.key_1] || $json.key_1}}\n",
+              "type": "string"
+            },
+            {
+              "id": "6e458f43-6c74-49a7-a12a-11849755d685",
+              "name": "Month",
+              "value": "={{ {\n  \"0\": \"January\",\n  \"1\": \"February\",\n  \"2\": \"March\",\n  \"3\": \"April\",\n  \"4\": \"May\",\n  \"5\": \"June\",\n  \"6\": \"July\",\n  \"7\": \"August\",\n  \"8\": \"September\",\n  \"9\": \"October\",\n  \"10\": \"November\",\n  \"11\": \"December\"\n}[$json.key_4] || $json.key_4}}",
+              "type": "string"
+            },
+            {
+              "id": "486aefbf-61f2-481e-9127-ccb94ac290a0",
+              "name": "value",
+              "value": "={{ $json.value }}",
+              "type": "number"
+            }
+          ]
+        },
+        "options": {
+          "ignoreConversionErrors": true
+        }
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1328,
+        0
+      ],
+      "id": "1719d451-c8f2-4602-bc56-45263d510ce4",
+      "name": "Edit Fields2",
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all();\nconst grouped = {};\n\nfor (const item of items) {\n  const row = item.json;\n  \n  // Clean trailing newlines (\\n) or extra spaces from Geolocation and Month\n  const location = row.Geolocation ? String(row.Geolocation).trim() : null;\n  const month = row.Month ? String(row.Month).trim() : null;\n  const val = row.value;\n\n  if (!location || !month) continue;\n\n  // Initialize a new row for each unique Geolocation\n  if (!grouped[location]) {\n    grouped[location] = { Geolocation: location };\n  }\n\n  // Add the Month as a column and assign its value\n  grouped[location][month] = val;\n}\n\n// Convert grouped object into an array of items (1 row per Geolocation)\nreturn Object.values(grouped).map(rowObj => ({ json: rowObj }));\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1552,
+        0
+      ],
+      "id": "f747bd1e-194a-49f1-8263-bf594a53cbaa",
+      "name": "Code in JavaScript1"
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "18Td-17f-Y9-JbJ_jyFyqNmiFnitHO-t9npIZbjk-HDo",
+          "mode": "list",
+          "cachedResultName": "Ginger",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/18Td-17f-Y9-JbJ_jyFyqNmiFnitHO-t9npIZbjk-HDo/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/18Td-17f-Y9-JbJ_jyFyqNmiFnitHO-t9npIZbjk-HDo/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [
+            "Geolocation"
+          ],
+          "schema": [
+            {
+              "id": "Geolocation",
+              "displayName": "Geolocation",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "January",
+              "displayName": "January",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "February",
+              "displayName": "February",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "March",
+              "displayName": "March",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "April",
+              "displayName": "April",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "May",
+              "displayName": "May",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "June",
+              "displayName": "June",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "July",
+              "displayName": "July",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "August",
+              "displayName": "August",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "September",
+              "displayName": "September",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "October",
+              "displayName": "October",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "November",
+              "displayName": "November",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "December",
+              "displayName": "December",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1776,
+        0
+      ],
+      "id": "e5eee21c-f41c-4721-8d1e-e30ec5e76bc7",
+      "name": "Append or update row in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "MoMKZKVBdWt3tDZZ",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "18Td-17f-Y9-JbJ_jyFyqNmiFnitHO-t9npIZbjk-HDo",
+          "mode": "list",
+          "cachedResultName": "Ginger",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/18Td-17f-Y9-JbJ_jyFyqNmiFnitHO-t9npIZbjk-HDo/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 982254374,
+          "mode": "list",
+          "cachedResultName": "Errors",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/18Td-17f-Y9-JbJ_jyFyqNmiFnitHO-t9npIZbjk-HDo/edit#gid=982254374"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "time": "={{ $now }}",
+            "workflow": "={{ $workflow.name }}",
+            "error": "={{ $json.error.message }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "time",
+              "displayName": "time",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "workflow",
+              "displayName": "workflow",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "error",
+              "displayName": "error",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        448,
+        192
+      ],
+      "id": "08bbb9fb-d1e3-4e28-8a6b-289b6bed7e2c",
+      "name": "Append row in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "MoMKZKVBdWt3tDZZ",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "{\"status\": \"ok\"}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        2000,
+        0
+      ],
+      "id": "19f0688d-3c1e-437f-b99d-271360de8477",
+      "name": "Respond to Webhook"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "{\"status\": \"failed\"}",
+        "options": {
+          "responseCode": 500
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        672,
+        192
+      ],
+      "id": "399e1c2e-cefa-4d89-a782-daa2cc515a11",
+      "name": "Respond to Webhook1"
+    },
+    {
+      "parameters": {
+        "source": "parameter",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        128,
+        352
+      ],
+      "id": "420d7e81-1b1d-483c-a159-b52679a63b33",
+      "name": "Execute Workflow"
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 17,
+              "triggerAtMinute": 18
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        16,
+        0
+      ],
+      "id": "586f50ef-6f1f-41bd-858d-f31f1c5e574f",
+      "name": "Schedule Trigger"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Append row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "Split Out",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Out": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields1": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields2": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript1": {
+      "main": [
+        [
+          {
+            "node": "Append or update row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append or update row in sheet": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append row in sheet": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Execute Workflow": {
+      "main": [
+        []
+      ]
+    },
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false,
+    "timeSavedMode": "fixed",
+    "callerPolicy": "workflowsFromSameOwner",
+    "errorWorkflow": "wZ06NTuyvJZ6kKo8",
+    "timezone": "Asia/Manila"
+  },
+  "versionId": "a22405e0-791a-4e08-8948-e267bcc5df4f",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "937d97db469187d38888bf80a07dbbf891311a514d8c61d842ad44ed9520f400"
+  },
+  "nodeGroups": [],
+  "id": "HKNtvwc1gE3jhCMs",
+  "tags": []
+}

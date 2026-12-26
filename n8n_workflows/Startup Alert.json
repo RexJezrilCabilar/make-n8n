@@ -1,0 +1,72 @@
+{
+  "name": "Startup Alert",
+  "nodes": [
+    {
+      "parameters": {
+        "events": [
+          "init"
+        ]
+      },
+      "type": "n8n-nodes-base.n8nTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "ae5d9dc5-7ec5-40d0-be2b-c7f4e5e1d694",
+      "name": "n8n Trigger"
+    },
+    {
+      "parameters": {
+        "chatId": "9245710754",
+        "text": "=n8n started at {{ $now }}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        224,
+        0
+      ],
+      "id": "af2da489-9382-425f-816a-df3925310111",
+      "name": "Send a text message",
+      "webhookId": "bad2cebb-74d8-47e9-9127-a7d08b142056",
+      "retryOnFail": true,
+      "waitBetweenTries": 5000,
+      "credentials": {
+        "telegramApi": {
+          "id": "PaTQIauVDH1mSH4R",
+          "name": "Telegram account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "n8n Trigger": {
+      "main": [
+        [
+          {
+            "node": "Send a text message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "650df2d6-7eee-4c93-af65-4f0949d599b3",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "937d97db469187d38888bf80a07dbbf891311a514d8c61d842ad44ed9520f400"
+  },
+  "nodeGroups": [],
+  "id": "lpiYkW8mjMjT9K7m",
+  "tags": []
+}

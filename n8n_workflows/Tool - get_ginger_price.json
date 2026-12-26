@@ -1,0 +1,405 @@
+{
+  "name": "Tool - get_ginger_price",
+  "nodes": [
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://openstat.psa.gov.ph:443/PXWeb/api/v1/en/DB/2M/NFG/0032M4AFN04.px",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.body) }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        944,
+        416
+      ],
+      "id": "57bfd313-51cc-48ea-b817-55a24ccb5c98",
+      "name": "HTTP Request",
+      "retryOnFail": true,
+      "waitBetweenTries": 5000,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "data",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        672,
+        0
+      ],
+      "id": "b3bcec7c-fdc7-4584-9969-d24712ff96fb",
+      "name": "Split Out"
+    },
+    {
+      "parameters": {
+        "includeOtherFields": true,
+        "include": "except",
+        "excludeFields": "comments",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        448,
+        0
+      ],
+      "id": "625cdc58-7f84-42aa-8d32-744cf1cc201e",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const keys = $input.item.json.key;\nconst val = $input.item.json.values[0];\n\nconst row = {};\n\n// Creates a column for each position in the key array (key_1, key_2, etc.)\nkeys.forEach((k, index) => {\n  row[`key_${index + 1}`] = k; // Replace `key_${index + 1}` with actual column names if you have them\n});\n\nrow.value = val;\n\nreturn { json: row };"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        896,
+        0
+      ],
+      "id": "73f6f2df-74cd-4911-a834-911cc429e532",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "includeOtherFields": true,
+        "include": "except",
+        "excludeFields": "key_2, key_3",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1120,
+        0
+      ],
+      "id": "5a497c0b-a6a5-4c82-a23f-8b1dbdd61257",
+      "name": "Edit Fields1"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "54a643d5-220e-46fb-bbae-3aeb35c3024a",
+              "name": "Geolocation",
+              "value": "={{ {\"85\": \"Davao de Oro\", \"86\": \"Davao del Norte\", \"87\": \"Davao del Sur\", \"88\": \"City of Davao\", \"89\": \"Davao Occidental\", \"90\":\"Davao Oriental\"}[$json.key_1] || $json.key_1}}\n",
+              "type": "string"
+            },
+            {
+              "id": "6e458f43-6c74-49a7-a12a-11849755d685",
+              "name": "Month",
+              "value": "={{ {\n  \"0\": \"January\",\n  \"1\": \"February\",\n  \"2\": \"March\",\n  \"3\": \"April\",\n  \"4\": \"May\",\n  \"5\": \"June\",\n  \"6\": \"July\",\n  \"7\": \"August\",\n  \"8\": \"September\",\n  \"9\": \"October\",\n  \"10\": \"November\",\n  \"11\": \"December\"\n}[$json.key_4] || $json.key_4}}",
+              "type": "string"
+            },
+            {
+              "id": "486aefbf-61f2-481e-9127-ccb94ac290a0",
+              "name": "value",
+              "value": "={{ $json.value }}",
+              "type": "number"
+            }
+          ]
+        },
+        "options": {
+          "ignoreConversionErrors": true
+        }
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1328,
+        0
+      ],
+      "id": "6a75a258-b9dd-4dbc-a864-242a4f138eb9",
+      "name": "Edit Fields2"
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all();\nconst grouped = {};\n\nfor (const item of items) {\n  const row = item.json;\n  \n  // Clean trailing newlines (\\n) or extra spaces from Geolocation and Month\n  const location = row.Geolocation ? String(row.Geolocation).trim() : null;\n  const month = row.Month ? String(row.Month).trim() : null;\n  const val = row.value;\n\n  if (!location || !month) continue;\n\n  // Initialize a new row for each unique Geolocation\n  if (!grouped[location]) {\n    grouped[location] = { Geolocation: location };\n  }\n\n  // Add the Month as a column and assign its value\n  grouped[location][month] = val;\n}\n\n// Convert grouped object into an array of items (1 row per Geolocation)\nreturn Object.values(grouped).map(rowObj => ({ json: rowObj }));\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1552,
+        0
+      ],
+      "id": "2ffc0d59-c858-4133-8326-9c490fde6ff3",
+      "name": "Code in JavaScript1"
+    },
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "place"
+            },
+            {
+              "name": "year",
+              "type": "number"
+            },
+            {
+              "name": "month"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        256,
+        272
+      ],
+      "id": "4e759a18-51da-4e4f-8c99-abc070f6fa62",
+      "name": "When Executed by Another Workflow"
+    },
+    {
+      "parameters": {
+        "jsCode": "const input = $input.first().json;\n\nconst GEO_TEXTS = [\n  // PASTE the Geolocation \"valueTexts\" list from your metadata here\n  // \"PHILIPPINES\", \"..National Capital Region (NCR)\", ...\n  \"PHILIPPINES\",\"..National Capital Region (NCR)\",\"..CORDILLERA ADMINISTRATIVE REGION (CAR)\",\"....Abra\",\"....Apayao\",\"....Benguet\",\"....Ifugao\",\"....Kalinga\",\"....Mountain Province\",\"..REGION I (ILOCOS REGION)\",\"....Ilocos Norte\",\"....Ilocos Sur\",\"....La Union\",\"....Pangasinan\",\"..REGION II (CAGAYAN VALLEY)\",\"....Batanes\",\"....Cagayan\",\"....Isabela\",\"....Nueva Vizcaya\",\"....Quirino\",\"..REGION III (CENTRAL LUZON)\",\"....Aurora\",\"....Bataan\",\"....Bulacan\",\"....Nueva Ecija\",\"....Pampanga\",\"....Tarlac\",\"....Zambales\",\"..REGION IV-A (CALABARZON)\",\"....Batangas\",\"....Cavite\",\"....Laguna\",\"....Quezon\",\"....Rizal\",\"..MIMAROPA REGION\",\"....Marinduque\",\"....Occidental Mindoro\",\"....Oriental Mindoro\",\"....Palawan\",\"......City of Puerto Princesa\",\"....Romblon\",\"..REGION V (BICOL REGION)\",\"....Albay\",\"....Camarines Norte\",\"....Camarines Sur\",\"....Catanduanes\",\"....Masbate\",\"....Sorsogon\",\"..REGION VI (WESTERN VISAYAS)\",\"....Aklan\",\"....Antique\",\"....Capiz\",\"....Guimaras\",\"....Iloilo\",\"....Negros Occidental\",\"..NEGROS ISLAND REGION (NIR) 2/\",\"....Negros Occidental a/\",\"......City of Bacolod\",\"....Negros Oriental b/\",\"....Siquijor b/\",\"..REGION VII (CENTRAL VISAYAS)\",\"....Bohol\",\"....Cebu\",\"....Negros Oriental\",\"....Siquijor\",\"..REGION VIII (EASTERN VISAYAS)\",\"....Biliran\",\"....Eastern Samar\",\"....Leyte\",\"....Northern Samar\",\"....Samar\",\"....Southern Leyte\",\"..REGION IX (ZAMBOANGA PENINSULA) 3/\",\"....Sulu c/\",\"....Zamboanga del Norte\",\"....Zamboanga del Sur\",\"......City of Zamboanga\",\"....Zamboanga Sibugay\",\"..REGION X (NORTHERN MINDANAO)\",\"....Bukidnon\",\"....Camiguin\",\"....Lanao del Norte\",\"....Misamis Occidental\",\"....Misamis Oriental\",\"..REGION XI (DAVAO REGION)\",\"....Davao de Oro\",\"....Davao del Norte\",\"....Davao del Sur\",\"......City of Davao\",\"....Davao Occidental\",\"....Davao Oriental\",\"..REGION XII (SOCCSKSARGEN)\",\"....Cotabato\",\"....Sarangani\",\"....South Cotabato\",\"....Sultan Kudarat\",\"..REGION XIII (CARAGA)\",\"....Agusan del Norte\",\"......City of Butuan\",\"....Agusan del Sur\",\"....Dinagat Islands\",\"....Surigao del Norte\",\"....Surigao del Sur\",\"..BANGSAMORO AUTONOMOUS REGION IN MUSLIM MINDANAO (BARMM) 1/\",\"....Basilan\",\"....Lanao del Sur\",\"....Maguindanao\",\"......Maguindanao del Norte\",\"......Maguindanao del Sur\",\"....Sulu\",\"....Tawi-tawi\"\n];\nconst MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December','Annual'];\nconst FIRST_YEAR = 2010;\nconst LAST_YEAR = 2026;\nconst GINGER_CODES = ['1', '2'];   // Ginger, Hawaiian and Ginger, Native\n\nconst fail = (message, extra = {}) => [{ json: { error: message, ...extra } }];\nconst norm = (s) => String(s ?? '').toLowerCase().replace(/\\s+/g, ' ').trim();\nconst stripNote = (s) => String(s).replace(/^[.\\s]+/, '').replace(/\\s+(?:\\d+|[a-z])\\/\\s*$/i, '').trim();\n\nif (GEO_TEXTS.length !== 111) return fail('The place list is not set up correctly.');\n\n// Year\nconst y = Number(input.year);\nif (!Number.isInteger(y) || y < FIRST_YEAR || y > LAST_YEAR) {\n  return fail(`Year must be a whole number from ${FIRST_YEAR} to ${LAST_YEAR}.`);\n}\n\n// Month\nconst m = norm(input.month);\nlet periodIndex = -1;\nif (/^\\d{1,2}$/.test(m)) {\n  const n = Number(m);\n  if (n >= 1 && n <= 12) periodIndex = n - 1;\n} else if (m.length >= 3) {\n  periodIndex = MONTHS.findIndex((x) => norm(x).startsWith(m.slice(0, 3)));\n}\nif (periodIndex < 0) return fail('Month must be January to December, or Annual.');\n\n// Place (with parent names, to separate duplicates)\nconst places = [];\nconst stack = [];\nGEO_TEXTS.forEach((t, i) => {\n  const level = t.match(/^\\.*/)[0].length / 2;\n  const name = stripNote(t);\n  stack[level] = name;\n  stack.length = level + 1;\n  places.push({ code: String(i), name, parent: level > 0 ? stack[level - 1] : '' });\n});\nconst full = (p) => (p.parent ? `${p.name} (${p.parent})` : p.name);\n\nlet want = norm(input.place);\nif (want.length < 3) return fail('Place is missing or too short.');\nif (want.endsWith(' city')) want = `city of ${want.replace(/ city$/, '')}`;\nconst esc = want.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\\\$&');\nconst re = new RegExp(`(^|[^a-z0-9])${esc}([^a-z0-9]|$)`);\n\nlet hits = places.filter((p) => norm(p.name) === want || norm(full(p)) === want);\nif (hits.length === 0) hits = places.filter((p) => re.test(norm(p.name)));\nif (hits.length === 0) return fail('Place not found. Use PHILIPPINES, a region, a province, or a city name.');\nif (hits.length > 1) return fail('More than one place matches. Ask the user which one.', { options: hits.slice(0, 10).map(full) });\n\nconst place = hits[0];\n\nreturn [{ json: {\n  meta: { place: full(place), year: y, month: MONTHS[periodIndex] },\n  body: {\n    query: [\n      { code: 'Geolocation', selection: { filter: 'item', values: [place.code] } },\n      { code: 'Commodity',   selection: { filter: 'item', values: GINGER_CODES } },\n      { code: 'Year',        selection: { filter: 'item', values: [String(y - FIRST_YEAR)] } },\n      { code: 'Period',      selection: { filter: 'item', values: [String(periodIndex)] } },\n    ],\n    response: { format: 'json-stat2' },\n  },\n}}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        272
+      ],
+      "id": "71e83e5e-c6da-4101-bb3d-632520f2f0a8",
+      "name": "Prepare query"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "f927a79e-7e41-4493-a6ff-f7b98bff002f",
+              "leftValue": "={{ !!$json.error }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        704,
+        272
+      ],
+      "id": "d0ac3828-8227-4638-9e53-70c29174e615",
+      "name": "Has error?"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        944,
+        208
+      ],
+      "id": "b506bf30-2ac1-4a6b-8692-5324589a2fe7",
+      "name": "Return error"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "dd17b0da-fd04-4090-957a-52c9aef403e5",
+              "name": "error",
+              "value": "Could not get data from OpenSTAT",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1168,
+        512
+      ],
+      "id": "6d596740-a35e-4342-8851-5e27d976e328",
+      "name": "Edit Fields3"
+    },
+    {
+      "parameters": {
+        "jsCode": "const ds = $input.first().json;\nconst meta = $('Prepare query').first().json.meta;\nconst UNIT = 'pesos per kilogram';   // confirm this in the table's footnotes\n\nconst clean = (s) => String(s ?? '').replace(/^[.\\s]+/, '').replace(/\\s+(?:\\d+|[a-z])\\/\\s*$/i, '').replace(/\\s+/g, ' ').trim();\nconst toNumber = (v) => {\n  if (v === null || v === undefined) return null;\n  const t = String(v).trim();\n  if (['', '..', '...', '-', 'x', 'X'].includes(t)) return null;\n  const n = Number(t.replace(/,/g, ''));\n  return Number.isFinite(n) ? n : null;\n};\n\nconst dims = ds.id.map((id) => {\n  const cat = ds.dimension[id].category;\n  const codes = Array.isArray(cat.index)\n    ? cat.index\n    : Object.entries(cat.index).sort((a, b) => a[1] - b[1]).map((e) => e[0]);\n  return { id, codes, labels: cat.label || {} };\n});\n\nconst sizes = ds.size;\nconst total = sizes.reduce((a, b) => a * b, 1);\nconst prices = [];\n\nfor (let i = 0; i < total; i++) {\n  const raw = Array.isArray(ds.value) ? ds.value[i] : ds.value[String(i)];\n  let rest = i;\n  let commodity = '';\n  for (let d = dims.length - 1; d >= 0; d--) {\n    const pos = rest % sizes[d];\n    rest = Math.floor(rest / sizes[d]);\n    if (dims[d].id === 'Commodity') {\n      const code = dims[d].codes[pos];\n      commodity = clean(dims[d].labels[code] ?? code);\n    }\n  }\n  prices.push({ commodity, price: toNumber(raw) });\n}\n\nconst found = prices.some((p) => p.price !== null);\nreturn [{ json: {\n  place: meta.place,\n  year: meta.year,\n  month: meta.month,\n  unit: UNIT,\n  prices,\n  note: found ? '' : 'No price is recorded for this place, year and month.',\n}}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1168,
+        320
+      ],
+      "id": "364a5d2d-7235-4049-bdfd-a8bd82276936",
+      "name": "Clean prices"
+    }
+  ],
+  "pinData": {
+    "When Executed by Another Workflow": [
+      {
+        "json": {
+          "place": "Philippines",
+          "year": 2010,
+          "month": "March"
+        }
+      }
+    ]
+  },
+  "connections": {
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "Clean prices",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Edit Fields3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "Split Out",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Out": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields1": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields2": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript1": {
+      "main": [
+        []
+      ]
+    },
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "Prepare query",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare query": {
+      "main": [
+        [
+          {
+            "node": "Has error?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has error?": {
+      "main": [
+        [
+          {
+            "node": "Return error",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false,
+    "timeSavedMode": "fixed",
+    "callerPolicy": "workflowsFromSameOwner",
+    "errorWorkflow": "wZ06NTuyvJZ6kKo8",
+    "timezone": "Asia/Manila"
+  },
+  "versionId": "768606c1-24f0-4c0c-9619-b3271aeac361",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "937d97db469187d38888bf80a07dbbf891311a514d8c61d842ad44ed9520f400"
+  },
+  "nodeGroups": [],
+  "id": "JWicgwENnbQ33Evp",
+  "tags": []
+}

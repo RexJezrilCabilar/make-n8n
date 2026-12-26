@@ -1,0 +1,91 @@
+{
+  "name": "Error Handler",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "572b1c29-0662-4ec4-b583-f931c0878502",
+      "name": "Error Trigger"
+    },
+    {
+      "parameters": {
+        "chatId": "9245710754",
+        "text": "=n8n ALERT  \n\nWorkflow: {{ $json.workflow.name }} \nFailed node: {{ $json.execution.lastNodeExecuted }} \nMessage: {{ String($json.execution.error.message).slice(0, 500) }} \nExecution: {{ $json.execution.url || 'not available' }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        224,
+        0
+      ],
+      "id": "4cdb0e72-73fc-4ed9-84e8-6bd0793f5518",
+      "name": "Send a text message",
+      "webhookId": "f74a2846-b138-4c42-a8f0-f5e5a9521b28",
+      "retryOnFail": true,
+      "waitBetweenTries": 5000,
+      "credentials": {
+        "telegramApi": {
+          "id": "PaTQIauVDH1mSH4R",
+          "name": "Telegram account"
+        }
+      }
+    }
+  ],
+  "pinData": {
+    "Error Trigger": [
+      {
+        "json": {
+          "execution": {
+            "id": "231",
+            "url": "http://localhost:5678/workflow/1/executions/231",
+            "error": {
+              "message": "Example error message",
+              "stack": "Stacktrace"
+            },
+            "lastNodeExecuted": "Bad category",
+            "mode": "trigger"
+          },
+          "workflow": {
+            "id": "1",
+            "name": "Example Workflow"
+          }
+        }
+      }
+    ]
+  },
+  "connections": {
+    "Error Trigger": {
+      "main": [
+        [
+          {
+            "node": "Send a text message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "8771db0b-643f-46b8-81c0-3dc53ebc2b12",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "937d97db469187d38888bf80a07dbbf891311a514d8c61d842ad44ed9520f400"
+  },
+  "nodeGroups": [],
+  "id": "wZ06NTuyvJZ6kKo8",
+  "tags": []
+}

@@ -1,0 +1,137 @@
+{
+    "name": "Make Intermediate 3-4",
+    "flow": [
+        {
+            "id": 1,
+            "module": "gateway:CustomWebHook",
+            "version": 1,
+            "parameters": {
+                "hook": 4346619,
+                "maxResults": 1
+            },
+            "mapper": {},
+            "metadata": {
+                "designer": {
+                    "x": 0,
+                    "y": 0
+                },
+                "setupValidation": {
+                    "result": {
+                        "valid": true,
+                        "fields": []
+                    },
+                    "version": 1,
+                    "configuration": "3a47ab5198367465"
+                },
+                "restore": {
+                    "parameters": {
+                        "hook": {
+                            "data": {
+                                "editable": "true"
+                            },
+                            "label": "Make Intermediate 3-4"
+                        }
+                    }
+                },
+                "parameters": [
+                    {
+                        "name": "hook",
+                        "type": "hook:gateway-webhook",
+                        "label": "Webhook",
+                        "required": true
+                    },
+                    {
+                        "name": "maxResults",
+                        "type": "number",
+                        "label": "Maximum number of results"
+                    }
+                ],
+                "interface": [
+                    {
+                        "name": "Email",
+                        "type": "text"
+                    },
+                    {
+                        "name": "Last Name",
+                        "type": "text"
+                    },
+                    {
+                        "name": "First Name",
+                        "type": "text"
+                    }
+                ]
+            }
+        },
+        {
+            "id": 4,
+            "module": "email:ActionSendMeEmail",
+            "version": 7,
+            "parameters": {},
+            "mapper": {
+                "to": "cabilarrex@gmail.com",
+                "html": "<p> Hey {{1.`First Name`}}!</p>\r\n<p>Would you like to get 20% off your next purchase? </p>\r\n<p> Here if your promo code: M@k3 @c@d3my</p>\r\n<p>Enjoy it!</p>",
+                "subject": "You got a promo code from Make"
+            },
+            "metadata": {
+                "designer": {
+                    "x": 300,
+                    "y": 0
+                },
+                "setupValidation": {
+                    "result": {
+                        "valid": true,
+                        "fields": []
+                    },
+                    "version": 1,
+                    "configuration": "32c34e18cfe8e6e7"
+                },
+                "restore": {
+                    "expect": {
+                        "to": {
+                            "label": "cabilarrex@gmail.com"
+                        }
+                    }
+                },
+                "expect": [
+                    {
+                        "name": "to",
+                        "type": "select",
+                        "label": "To",
+                        "required": true
+                    },
+                    {
+                        "name": "subject",
+                        "type": "text",
+                        "label": "Subject"
+                    },
+                    {
+                        "name": "html",
+                        "type": "text",
+                        "label": "Content"
+                    }
+                ]
+            }
+        }
+    ],
+    "metadata": {
+        "instant": true,
+        "version": 1,
+        "scenario": {
+            "roundtrips": 1,
+            "maxErrors": 3,
+            "autoCommit": true,
+            "autoCommitTriggerLast": true,
+            "sequential": false,
+            "slots": null,
+            "confidential": false,
+            "dataloss": false,
+            "dlq": false,
+            "freshVariables": false
+        },
+        "designer": {
+            "orphans": []
+        },
+        "zone": "eu1.make.com",
+        "notes": []
+    }
+}
